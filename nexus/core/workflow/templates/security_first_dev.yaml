@@ -1,0 +1,154 @@
+id: security_first_dev
+name: Security-First Development
+description: >
+  A full SDLC workflow where a Senior Architect designs the system,
+  a Mid Backend Developer implements it, and a QA Engineer with a
+  Security Architect perspective validates it before production.
+version: "1.0.0"
+author: nexus
+tags: [security, backend, production-ready]
+
+entry_stage: architecture
+
+stages:
+  architecture:
+    name: architecture
+    description: Senior Architect translates business requirements into a technical design.
+    role: architect
+    tier: senior
+    task_template: |
+      Translate the following business requirement into a detailed technical specification:
+
+      {input}
+
+      Produce:
+      1. Component architecture (describe key components and their responsibilities)
+      2. Data model (key entities and relationships)
+      3. API design (endpoints, request/response shapes)
+      4. Technology choices with justification
+      5. Identified risks and mitigations
+    output_field: architecture_spec
+    default_next_stage: development
+
+  development:
+    name: development
+    description: Backend Developer implements the design.
+    role: backend_dev
+    tier: mid
+    task_template: |
+      Implement the following technical specification. Write production-ready code.
+
+      ## Technical Specification
+      {architecture_spec}
+
+      ## Original Requirement
+      {input}
+
+      Produce complete, runnable code with:
+      - Proper error handling
+      - Input validation
+      - Inline comments only where non-obvious
+    output_field: code
+    branches:
+      - field: code
+        operator: contains
+        value: "TODO"
+        next_stage: senior_review
+      - field: code
+        operator: contains
+        value: "FIXME"
+        next_stage: senior_review
+    default_next_stage: qa_testing
+
+  senior_review:
+    name: senior_review
+    description: Senior review when code has unresolved TODOs or high complexity.
+    role: code_reviewer
+    tier: senior
+    task_template: |
+      Review the following code. The developer has left TODOs/FIXMEs that need resolution.
+
+      ## Code
+      {code}
+
+      ## Original Requirement
+      {input}
+
+      Provide:
+      - BLOCKER issues (must fix before proceeding)
+      - Resolved TODOs with implementation
+      - Final approved code
+    output_field: code
+    default_next_stage: qa_testing
+
+  qa_testing:
+    name: qa_testing
+    description: QA Engineer with Security perspective runs thorough testing.
+    role: qa_tester
+    tier: mid
+    perspectives:
+      - security_architect
+    task_template: |
+      Test the following implementation thoroughly. Apply both functional QA
+      and security scrutiny.
+
+      ## Code
+      {code}
+
+      ## Specification
+      {architecture_spec}
+
+      Produce:
+      - Test cases (unit, integration, edge cases)
+      - Security findings (OWASP Top 10 check)
+      - PASS or FAIL verdict with reasoning
+    output_field: qa_report
+    branches:
+      - field: qa_report
+        operator: contains
+        value: "FAIL"
+        next_stage: bug_fixing
+    default_next_stage: production_prep
+
+  bug_fixing:
+    name: bug_fixing
+    description: Developer fixes bugs identified by QA.
+    role: backend_dev
+    tier: mid
+    task_template: |
+      Fix all issues identified in the QA report.
+
+      ## QA Report
+      {qa_report}
+
+      ## Current Code
+      {code}
+
+      Return the fully corrected code. Address every FAIL point.
+    output_field: code
+    default_next_stage: qa_testing
+
+  production_prep:
+    name: production_prep
+    description: DevOps engineer prepares deployment configuration.
+    role: devops
+    tier: mid
+    perspectives:
+      - devops_engineer
+    requires_approval: true
+    approval_timeout_seconds: 600.0
+    task_template: |
+      Prepare this code for production deployment.
+
+      ## Code
+      {code}
+
+      ## QA Report
+      {qa_report}
+
+      Produce:
+      - Dockerfile
+      - docker-compose.yml (with health checks)
+      - Environment variable documentation
+      - Deployment checklist
+    output_field: deployment_config

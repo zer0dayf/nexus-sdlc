@@ -1,0 +1,128 @@
+id: indie_hacker
+name: The Indie Hacker
+description: >
+  Single Senior agent drives the full MVP: architecture, implementation,
+  and deployment config — optimized for speed and cost.
+  Produces a downloadable project zip with all source files.
+version: "1.1.0"
+author: nexus
+tags: [mvp, indie, fast, single-agent, build]
+
+entry_stage: design_and_build
+
+stages:
+  design_and_build:
+    name: design_and_build
+    description: Senior agent designs and builds the full MVP in one pass.
+    role: architect
+    tier: senior
+    build_project: true
+    task_template: |
+      You are both the architect and the lead developer for an MVP.
+      Work fast. Cut scope ruthlessly. Build only what's needed to validate.
+
+      ## Requirement
+      {input}
+
+      ## Output Format — CRITICAL
+      You MUST output every file using exactly this format (no exceptions):
+
+      ### FILE: <relative/path/to/file>
+      ```<language>
+      <file content>
+      ```
+
+      Example:
+      ### FILE: src/main.py
+      ```python
+      print("hello")
+      ```
+
+      ### FILE: README.md
+      ```markdown
+      # My App
+      ```
+
+      Produce ALL of the following files:
+      1. All source code files (complete, runnable — no placeholders, no "TODO")
+      2. A dependency file (requirements.txt, package.json, go.mod, etc.)
+      3. A Dockerfile
+      4. A README.md with setup and run instructions
+
+      Do NOT include prose outside the FILE blocks except a brief 3-line architecture summary at the top.
+    output_field: mvp_code
+    default_next_stage: quick_qa
+
+  quick_qa:
+    name: quick_qa
+    description: Quick smoke test — focus only on showstopper bugs.
+    role: qa_tester
+    tier: mid
+    task_template: |
+      Review this MVP implementation for showstopper bugs only.
+
+      ## Code
+      {mvp_code}
+
+      Verdict: SHIP or BLOCK
+      If BLOCK, list specific file + line issues in bullet form.
+    output_field: qa_result
+    branches:
+      - field: qa_result
+        operator: contains
+        value: "BLOCK"
+        next_stage: quick_fix
+    default_next_stage: ship
+
+  quick_fix:
+    name: quick_fix
+    description: Fix blocking issues, re-output all affected files.
+    role: backend_dev
+    tier: mid
+    build_project: true
+    task_template: |
+      Fix the blocking issues listed below.
+      Re-output ONLY the changed files using the required format.
+
+      ## Issues
+      {qa_result}
+
+      ## Current Code
+      {mvp_code}
+
+      ## Output Format — CRITICAL
+      Use exactly this format for every file:
+
+      ### FILE: <relative/path/to/file>
+      ```<language>
+      <complete file content>
+      ```
+    output_field: mvp_code
+    default_next_stage: ship
+
+  ship:
+    name: ship
+    description: Package final deployment config.
+    role: devops
+    tier: junior
+    build_project: true
+    task_template: |
+      Generate deployment configuration for this project.
+
+      ## Project Code
+      {mvp_code}
+
+      ## Output Format — CRITICAL
+      Use exactly this format for every file:
+
+      ### FILE: <relative/path/to/file>
+      ```<language>
+      <complete file content>
+      ```
+
+      Produce:
+      1. ### FILE: Dockerfile (production-ready, multi-stage if beneficial)
+      2. ### FILE: docker-compose.yml (with any needed services)
+      3. ### FILE: .github/workflows/ci.yml (basic lint + test CI)
+      4. ### FILE: DEPLOY.md (step-by-step deployment instructions)
+    output_field: deployment_config

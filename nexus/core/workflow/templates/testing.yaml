@@ -1,0 +1,185 @@
+id: testing
+name: Comprehensive Testing Suite
+description: >
+  A full QA pipeline: a Senior QA Engineer designs the test strategy,
+  a Backend Developer writes the test code, a Security Engineer performs
+  penetration-style review, and a Code Reviewer signs off on coverage
+  before a final Tech Writer documents the test plan.
+version: "1.0.0"
+author: nexus
+tags: [testing, qa, security, coverage]
+
+entry_stage: test_strategy
+
+stages:
+  test_strategy:
+    name: test_strategy
+    description: Senior QA Tester designs the full test strategy.
+    role: qa_tester
+    tier: senior
+    perspectives:
+      - security_architect
+      - performance_engineer
+    task_template: |
+      Design a comprehensive test strategy for the following:
+
+      {input}
+
+      {web_content}
+
+      Produce:
+      1. Test scope and objectives
+      2. Test levels required (unit / integration / e2e / performance / security)
+      3. Key risk areas and priority test cases — include live page observations when Web Context is provided
+      4. Test data requirements (use real form fields from the live page where available)
+      5. Acceptance criteria for each test level
+      6. Recommended testing tools and frameworks
+    output_field: test_strategy
+    default_next_stage: unit_tests
+
+  unit_tests:
+    name: unit_tests
+    description: Backend Developer writes unit and integration tests.
+    role: backend_dev
+    tier: mid
+    execute: true
+    execute_language: pytest
+    task_template: |
+      Implement unit and integration tests based on the strategy below.
+
+      ## Test Strategy
+      {test_strategy}
+
+      ## Subject Under Test
+      {input}
+
+      Produce complete, runnable test code with:
+      - Unit tests for all public functions/methods (happy path + edge cases)
+      - Integration tests for key flows
+      - Mocks/stubs where appropriate
+      - Assertions that verify both return values and side effects
+      - Coverage target: ≥ 80%
+      - IMPORTANT: All test code must be in a single ```python code block so it can be executed directly.
+    output_field: unit_test_code
+    branches:
+      - field: unit_test_code
+        operator: contains
+        value: "TODO"
+        next_stage: test_review
+      - field: unit_test_code
+        operator: contains
+        value: "SKIP"
+        next_stage: test_review
+    default_next_stage: security_tests
+
+  security_tests:
+    name: security_tests
+    description: Security Engineer writes security and penetration tests.
+    role: security_engineer
+    tier: senior
+    execute: true
+    execute_language: pytest
+    perspectives:
+      - security_architect
+      - compliance_officer
+    task_template: |
+      Write security-focused tests for the following subject.
+
+      ## Test Strategy
+      {test_strategy}
+
+      ## Subject Under Test
+      {input}
+
+      {web_content}
+
+      Produce:
+      - Authentication / authorization bypass tests
+      - Input validation / injection tests (SQL, XSS, command injection)
+      - Data exposure tests (sensitive fields, error messages)
+      - OWASP Top-10 checklist applied as test cases
+      - Rate limiting / DoS resilience tests where applicable
+      - IMPORTANT: All test code must be in a single ```python code block so it can be executed directly.
+    output_field: security_test_code
+    default_next_stage: test_review
+
+  test_review:
+    name: test_review
+    description: Senior Code Reviewer evaluates coverage, quality, and correctness.
+    role: code_reviewer
+    tier: senior
+    task_template: |
+      Review the test suite below for quality, coverage, and correctness.
+
+      ## Unit & Integration Tests
+      {unit_test_code}
+
+      ## Security Tests
+      {security_test_code}
+
+      ## Original Test Strategy
+      {test_strategy}
+
+      Evaluate:
+      - Coverage gaps (what is NOT tested?)
+      - False positives / flawed assertions
+      - Test isolation issues (shared state, ordering dependencies)
+      - Security test completeness
+      - Overall PASS or FAIL verdict with actionable feedback
+    output_field: review_report
+    branches:
+      - field: review_report
+        operator: contains
+        value: "FAIL"
+        next_stage: test_fixes
+    default_next_stage: test_documentation
+
+  test_fixes:
+    name: test_fixes
+    description: Developer addresses all review failures.
+    role: backend_dev
+    tier: mid
+    execute: true
+    execute_language: pytest
+    task_template: |
+      Fix all issues identified in the test review.
+
+      ## Review Report
+      {review_report}
+
+      ## Current Unit Tests
+      {unit_test_code}
+
+      ## Current Security Tests
+      {security_test_code}
+
+      Return the fully corrected test code. Address every FAIL point.
+      Combine unit, integration, and security tests into a single coherent suite.
+      - IMPORTANT: All test code must be in a single ```python code block so it can be executed directly.
+    output_field: unit_test_code
+    default_next_stage: test_review
+
+  test_documentation:
+    name: test_documentation
+    description: Tech Writer produces the final test plan document.
+    role: tech_writer
+    tier: junior
+    task_template: |
+      Write a concise test plan document based on the completed test suite.
+
+      ## Test Strategy
+      {test_strategy}
+
+      ## Review Report
+      {review_report}
+
+      ## Subject Under Test
+      {input}
+
+      Produce:
+      - Executive summary (what is tested and why)
+      - Test environment requirements
+      - How to run the test suite (commands, CI integration)
+      - Coverage report summary
+      - Known limitations and out-of-scope items
+    output_field: test_plan_doc

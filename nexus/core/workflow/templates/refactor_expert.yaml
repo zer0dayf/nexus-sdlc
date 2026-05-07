@@ -1,0 +1,142 @@
+id: refactor_expert
+name: The Refactor Expert
+description: >
+  Takes legacy code and transforms it into clean, modern, well-tested code.
+  Uses a consensus stage to agree on the refactor strategy before touching code.
+version: "1.0.0"
+author: nexus
+tags: [refactor, legacy, modernization]
+
+entry_stage: analyze
+
+stages:
+  analyze:
+    name: analyze
+    description: Senior architect analyzes legacy code and identifies refactor targets.
+    role: architect
+    tier: senior
+    task_template: |
+      Analyze this legacy code. Identify:
+      1. Code smells and anti-patterns
+      2. Missing tests
+      3. Security vulnerabilities
+      4. Performance bottlenecks
+      5. Modernization opportunities (newer language features, better patterns)
+
+      ## Code
+      {input}
+    output_field: analysis_report
+    default_next_stage: strategy_consensus
+
+  strategy_consensus:
+    name: strategy_consensus
+    description: Board agrees on refactor strategy before touching code.
+    role: architect
+    tier: senior
+    is_consensus_stage: true
+    consensus_participants:
+      - role: architect
+        tier: senior
+        is_moderator: true
+      - role: code_reviewer
+        tier: senior
+      - role: backend_dev
+        tier: mid
+    task_template: |
+      Agree on the best refactor strategy for this code.
+
+      ## Analysis
+      {analysis_report}
+
+      ## Original Code
+      {input}
+
+      Consider: risk, scope, testing approach, and migration path.
+    output_field: refactor_strategy
+    default_next_stage: refactor
+
+  refactor:
+    name: refactor
+    description: Senior developer executes the agreed refactor strategy.
+    role: backend_dev
+    tier: senior
+    build_project: true
+    task_template: |
+      Refactor the code according to the agreed strategy.
+      Produce clean, modern, well-tested code.
+
+      ## Strategy
+      {refactor_strategy}
+
+      ## Original Code
+      {input}
+
+      ## Output Format — CRITICAL
+      Output every file using exactly this format:
+
+      ### FILE: <relative/path/to/file>
+      ```<language>
+      <complete file content>
+      ```
+
+      Output ALL refactored files completely — no diffs, no partial files.
+    output_field: refactored_code
+    default_next_stage: verify
+
+  verify:
+    name: verify
+    description: Code reviewer verifies the refactor quality.
+    role: code_reviewer
+    tier: senior
+    task_template: |
+      Verify the refactored code meets quality standards.
+      Compare against original and strategy.
+
+      ## Original Code
+      {input}
+
+      ## Refactored Code
+      {refactored_code}
+
+      ## Strategy
+      {refactor_strategy}
+
+      Verdict: APPROVED or REVISION_NEEDED (with specific revision requests)
+    output_field: review_result
+    branches:
+      - field: review_result
+        operator: contains
+        value: "REVISION_NEEDED"
+        next_stage: revise
+    default_next_stage: document
+
+  revise:
+    name: revise
+    description: Developer addresses reviewer feedback.
+    role: backend_dev
+    tier: mid
+    task_template: |
+      Address the reviewer's feedback.
+
+      ## Review
+      {review_result}
+
+      ## Code
+      {refactored_code}
+    output_field: refactored_code
+    default_next_stage: document
+
+  document:
+    name: document
+    description: Technical writer documents the changes.
+    role: tech_writer
+    tier: junior
+    task_template: |
+      Write a migration guide and changelog entry for this refactor.
+
+      ## Original Analysis
+      {analysis_report}
+
+      ## Changes Made
+      {refactored_code}
+    output_field: documentation
